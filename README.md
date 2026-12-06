@@ -10,6 +10,7 @@ Projeto sendo desenvolvido no NetBeans configurado para Java 17 com Maven.
 Projeto foi iniciado com 3 entidades: Cliente, Funcionário e Ordem de Serviço.
 - Estão funcionando cadastros, edição e exclusão de todas entidades
 
+//Obs: A estrutura do projeto aparece foramtada se abriri o arquivo para edição.//
 Estrutura do projeto
 ├── pom.xml                              # Dependências e configurações Maven
 ├── nbactions.xml                        # Execução por F6 no NetBeans
