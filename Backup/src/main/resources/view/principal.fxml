@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<BorderPane xmlns:fx="http://javafx.com/fxml" fx:controller="gestao_os.controller.PrincipalController">
+ <top><VBox spacing="5" styleClass="cabecalho">
+  <Label text="GESTÃO DE ORDENS DE SERVIÇO" styleClass="titulo"/>
+  <Label text="Projeto acadêmico LP III • JavaFX / FXML / JPA / SQLite" styleClass="subtitulo"/>
+ </VBox></top>
+ <center><TabPane tabClosingPolicy="UNAVAILABLE">
+  <tabs>
+   <Tab text="Clientes"><BorderPane>
+    <top><VBox spacing="8" styleClass="painel"><Label text="Cadastro de clientes" styleClass="secao"/>
+     <HBox spacing="8"><TextField fx:id="campoClienteNome" promptText="Nome completo" HBox.hgrow="ALWAYS"/><TextField fx:id="campoClienteTelefone" promptText="Telefone" prefWidth="200"/></HBox>
+     <HBox spacing="8"><Button text="Salvar cliente" onAction="#salvarCliente" styleClass="destaque"/><Button text="Novo / Limpar" onAction="#limparCliente"/><Button text="Excluir" onAction="#excluirCliente"/></HBox>
+     <Separator/><TextField fx:id="buscaCliente" promptText="Pesquisar pelo nome..."/>
+    </VBox></top>
+    <center><TableView fx:id="tabelaClientes"><columns>
+     <TableColumn fx:id="colunaClienteId" text="ID" prefWidth="70"/><TableColumn fx:id="colunaClienteNome" text="Nome" prefWidth="440"/><TableColumn fx:id="colunaClienteTelefone" text="Telefone" prefWidth="220"/>
+    </columns></TableView></center>
+    <bottom><Label fx:id="totalClientes" styleClass="rodape"/></bottom>
+   </BorderPane></Tab>
+   <Tab text="Funcionários"><BorderPane>
+    <top><VBox spacing="8" styleClass="painel"><Label text="Cadastro de funcionários" styleClass="secao"/>
+     <HBox spacing="8"><TextField fx:id="campoFuncionarioNome" promptText="Nome completo" HBox.hgrow="ALWAYS"/><TextField fx:id="campoFuncionarioCargo" promptText="Cargo" prefWidth="250"/></HBox>
+     <HBox spacing="8"><Button text="Salvar funcionário" onAction="#salvarFuncionario" styleClass="destaque"/><Button text="Novo / Limpar" onAction="#limparFuncionario"/><Button text="Excluir" onAction="#excluirFuncionario"/></HBox>
+     <Separator/><TextField fx:id="buscaFuncionario" promptText="Pesquisar pelo nome..."/>
+    </VBox></top>
+    <center><TableView fx:id="tabelaFuncionarios"><columns>
+     <TableColumn fx:id="colunaFuncionarioId" text="ID" prefWidth="70"/><TableColumn fx:id="colunaFuncionarioNome" text="Nome" prefWidth="440"/><TableColumn fx:id="colunaFuncionarioCargo" text="Cargo" prefWidth="220"/>
+    </columns></TableView></center>
+   </BorderPane></Tab>
+   <Tab text="Ordens de serviço"><BorderPane>
+    <top><VBox spacing="8" styleClass="painel"><Label text="Abertura e acompanhamento de OS" styleClass="secao"/>
+     <HBox spacing="8"><Label text="Cliente:"/><ComboBox fx:id="comboCliente" promptText="Selecione" prefWidth="240"/><Label text="Responsável:"/><ComboBox fx:id="comboFuncionario" promptText="Selecione" prefWidth="240"/><Label text="Status:"/><ComboBox fx:id="comboStatus" prefWidth="145"/></HBox>
+     <TextArea fx:id="campoProblema" promptText="Descreva o problema relatado..." prefRowCount="3" wrapText="true"/>
+     <HBox spacing="8"><Button text="Salvar OS" onAction="#salvarOS" styleClass="destaque"/><Button text="Nova / Limpar" onAction="#limparOS"/><Button text="Excluir OS" onAction="#excluirOS"/></HBox>
+     <Separator/><TextField fx:id="buscaOS" promptText="Pesquisar por ID, cliente ou descrição..."/>
+    </VBox></top>
+    <center><TableView fx:id="tabelaOS"><columns>
+     <TableColumn fx:id="colunaOSId" text="OS" prefWidth="80"/><TableColumn fx:id="colunaOSCliente" text="Cliente" prefWidth="250"/><TableColumn fx:id="colunaOSFuncionario" text="Responsável" prefWidth="240"/><TableColumn fx:id="colunaOSStatus" text="Status" prefWidth="160"/>
+    </columns></TableView></center>
+    <bottom><Label fx:id="totalOS" styleClass="rodape"/></bottom>
+   </BorderPane></Tab>
+  </tabs>
+ </TabPane></center>
+</BorderPane>
