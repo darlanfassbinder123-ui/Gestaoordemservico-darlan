@@ -15,6 +15,19 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.stage.FileChooser;
+import javafx.print.PrinterJob;
+import javafx.scene.text.Font;
+import javafx.scene.text.Text;
+import javafx.scene.layout.VBox;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
+import java.util.ArrayList;
 import java.time.LocalDateTime;
 import java.time.Duration;
 import java.time.format.DateTimeFormatter;
@@ -52,6 +65,8 @@ public class PrincipalController {
     @FXML private TextField campoFuncionarioTelefone, campoFuncionarioEmail;
 
     @FXML private TableView<OrdemServico> tabelaOS;
+    // Formulario recolhivel: permite visualizar mais ordens sem perder a opcao de editar.
+    @FXML private TitledPane painelFormularioOS;
     @FXML private TableColumn<OrdemServico, Long> colunaOSId;
     @FXML private TableColumn<OrdemServico, String> colunaOSCliente, colunaOSFuncionario;
     @FXML private TableColumn<OrdemServico, StatusOS> colunaOSStatus;
@@ -71,6 +86,10 @@ public class PrincipalController {
     @FXML private TableColumn<OrdemServico, String> colunaRecenteId, colunaRecenteCliente, colunaRecenteStatus;
     @FXML private Button botaoExcluirCliente, botaoExcluirFuncionario, botaoExcluirOS;
     @FXML private ComboBox<StatusOS> filtroStatusOS;
+    @FXML private ComboBox<Funcionario> filtroFuncionarioOS;
+    @FXML private DatePicker filtroInicioOS, filtroFimOS;
+    private FilteredList<OrdemServico> osFiltradas;
+    @FXML private Button botaoDetalhesOS;
     private final ObservableList<OrdemServico> recentes = FXCollections.observableArrayList();
     // Listas filtradas SOMENTE para os seletores de uma Ordem de Servico.
     private FilteredList<Cliente> clientesParaOS;
@@ -102,31 +121,34 @@ public class PrincipalController {
         // FilteredList é uma visualização filtrada, sem alterar os dados originais.
         FilteredList<Cliente> clientesVisiveis = new FilteredList<>(clientes, c -> true);
         FilteredList<Funcionario> funcionariosVisiveis = new FilteredList<>(funcionarios, f -> true);
-        FilteredList<OrdemServico> osVisiveis = new FilteredList<>(ordens, os -> true);
+        osFiltradas = new FilteredList<>(ordens, os -> true);
         tabelaClientes.setItems(clientesVisiveis);
         tabelaFuncionarios.setItems(funcionariosVisiveis);
-        tabelaOS.setItems(osVisiveis);
+        tabelaOS.setItems(osFiltradas);
+        // Um duplo clique sobre uma ordem abre o formulario para edicao.
+        // Um clique simples continua selecionando a OS para detalhes e impressao.
+        tabelaOS.setOnMouseClicked(evento -> {
+            if (evento.getClickCount() == 2 && tabelaOS.getSelectionModel().getSelectedItem() != null) {
+                painelFormularioOS.setExpanded(true);
+            }
+        });
 
         buscaCliente.textProperty().addListener((obs, anterior, novo) ->
                 clientesVisiveis.setPredicate(c -> contem(c.getNome(), novo) || contem(c.getCpf(), novo) || contem(c.getCidade(), novo)));
         buscaFuncionario.textProperty().addListener((obs, anterior, novo) ->
                 funcionariosVisiveis.setPredicate(f -> contem(f.getNome(), novo) || contem(f.getCargo(), novo)));
-        // Dois filtros funcionam juntos: texto E situação da OS.
-        Runnable atualizarFiltro = () -> osVisiveis.setPredicate(o -> {
-            String termo = buscaOS.getText();
-            StatusOS status = filtroStatusOS.getValue();
-            boolean textoCorresponde = contem(o.getProblema(), termo)
-                    || contem(o.getCliente().getNome(), termo)
-                    || contem(o.getFuncionario().getNome(), termo)
-                    || contem(String.valueOf(o.getId()), termo);
-            return textoCorresponde && (status == null || o.getStatus() == status);
-        });
+        // A pesquisa agora combina texto, status, responsavel e periodo de abertura.
+        // Os quatro filtros devem ser verdadeiros para a OS aparecer na tabela.
+        filtroFuncionarioOS.setItems(funcionarios);
+        Runnable atualizarFiltro = this::atualizarFiltrosOS;
         buscaOS.textProperty().addListener((obs, anterior, novo) -> atualizarFiltro.run());
         filtroStatusOS.valueProperty().addListener((obs, anterior, novo) -> atualizarFiltro.run());
-
+        filtroFuncionarioOS.valueProperty().addListener((obs, anterior, novo) -> atualizarFiltro.run());
+        filtroInicioOS.valueProperty().addListener((obs, anterior, novo) -> atualizarFiltro.run());
+        filtroFimOS.valueProperty().addListener((obs, anterior, novo) -> atualizarFiltro.run());
         // Bindings mantém os rótulos atualizados automaticamente após inserção/exclusão.
         totalClientes.textProperty().bind(Bindings.size(clientesVisiveis).asString("Clientes exibidos: %d"));
-        totalOS.textProperty().bind(Bindings.size(osVisiveis).asString("Ordens exibidas: %d"));
+        totalOS.textProperty().bind(Bindings.size(osFiltradas).asString("Ordens exibidas: %d"));
         // Ao digitar, os ComboBoxes mostram apenas os cadastros correspondentes.
         // O valor salvo continua sendo a entidade selecionada, nunca um nome digitado.
         clientesParaOS = configurarPesquisa(comboCliente, clientes, Cliente::getNome);
@@ -138,6 +160,7 @@ public class PrincipalController {
         botaoExcluirCliente.disableProperty().bind(tabelaClientes.getSelectionModel().selectedItemProperty().isNull());
         botaoExcluirFuncionario.disableProperty().bind(tabelaFuncionarios.getSelectionModel().selectedItemProperty().isNull());
         botaoExcluirOS.disableProperty().bind(tabelaOS.getSelectionModel().selectedItemProperty().isNull());
+        botaoDetalhesOS.disableProperty().bind(tabelaOS.getSelectionModel().selectedItemProperty().isNull());
 
         // Listeners preenchem o formulário quando o usuário seleciona uma linha.
         tabelaClientes.getSelectionModel().selectedItemProperty().addListener((o, a, c) -> {
@@ -294,7 +317,132 @@ public class PrincipalController {
             labelFuncionarioOS.setText("OS atribuídas: " + total + " | Concluídas: " + concluidasFuncionario);
         }
     }
-    @FXML private void limparFiltrosOS() { buscaOS.clear(); filtroStatusOS.setValue(null); }
+    /** Aplica filtros combinados sem alterar a lista que representa o banco. */
+    private void atualizarFiltrosOS() {
+        LocalDate inicio = filtroInicioOS.getValue();
+        LocalDate fim = filtroFimOS.getValue();
+        Funcionario responsavel = filtroFuncionarioOS.getValue();
+        StatusOS status = filtroStatusOS.getValue();
+        String termo = buscaOS.getText();
+        osFiltradas.setPredicate(o ->
+                (contem(o.getProblema(), termo)
+                    || contem(o.getCliente().getNome(), termo)
+                    || contem(o.getFuncionario().getNome(), termo)
+                    || contem(String.valueOf(o.getId()), termo))
+                && (status == null || o.getStatus() == status)
+                && (responsavel == null || o.getFuncionario().getId().equals(responsavel.getId()))
+                && (inicio == null || !o.getDataAbertura().isBefore(inicio))
+                && (fim == null || !o.getDataAbertura().isAfter(fim)));
+    }
+    @FXML private void limparFiltrosOS() {
+        buscaOS.clear(); filtroStatusOS.setValue(null);
+        filtroFuncionarioOS.setValue(null); filtroInicioOS.setValue(null); filtroFimOS.setValue(null);
+    }
+
+    /** Exporta SOMENTE as ordens que estao visiveis apos aplicar os filtros. */
+    @FXML private void exportarCSV() { executar(() -> {
+        List<OrdemServico> visiveis = List.copyOf(osFiltradas);
+        if (visiveis.isEmpty()) throw new IllegalArgumentException("Não há ordens para exportar.");
+        FileChooser seletor = new FileChooser();
+        seletor.setTitle("Salvar relatório de ordens de serviço");
+        seletor.setInitialFileName("ordens_servico.csv");
+        seletor.getExtensionFilters().add(new FileChooser.ExtensionFilter("Planilha CSV", "*.csv"));
+        java.io.File destino = seletor.showSaveDialog(tabelaOS.getScene().getWindow());
+        if (destino == null) return null; // Cancelar nao e erro.
+        StringBuilder csv = new StringBuilder("OS;Cliente;Funcionário;Status;Abertura;Agendamento;Início;Conclusão;Duração;Local;Problema;Serviço executado\r\n");
+        for (OrdemServico os : visiveis) {
+            for (String campo : new String[]{String.valueOf(os.getId()), os.getCliente().getNome(),
+                    os.getFuncionario().getNome(), String.valueOf(os.getStatus()),
+                    String.valueOf(os.getDataAbertura()), dataCSV(os.getDataAgendada()),
+                    dataCSV(os.getInicioTrabalho()), dataCSV(os.getFimTrabalho()), duracao(os),
+                    os.getLocalAtendimento(), os.getProblema(), os.getDescricaoServico()}) {
+                csv.append(csvCampo(campo)).append(';');
+            }
+            csv.setLength(csv.length() - 1);
+            csv.append("\r\n");
+        }
+        try {
+            // BOM UTF-8 facilita a abertura de acentos no Excel para Windows.
+            Files.writeString(destino.toPath(), "\uFEFF" + csv, StandardCharsets.UTF_8);
+        } catch (IOException erro) {
+            throw new IllegalStateException("Falha ao gravar arquivo CSV: " + erro.getMessage(), erro);
+        }
+        aviso(Alert.AlertType.INFORMATION, "Exportação concluída", visiveis.size() + " ordens exportadas para " + destino.getName());
+        return null;
+    }); }
+    private static String dataCSV(Object valor) { return valor == null ? "" : String.valueOf(valor); }
+    /** Aspas protegem ponto-e-virgula e quebras de linha; evita formula de planilha. */
+    private static String csvCampo(String valor) {
+        String texto = valor == null ? "" : valor.replace("\r", " ").replace("\n", " ");
+        if (!texto.isEmpty() && "=+-@".indexOf(texto.charAt(0)) >= 0) texto = "'" + texto;
+        return "\"" + texto.replace("\"", "\"\"") + "\"";
+    }
+
+    /** Janela com todos os dados da OS, disponivel tambem para impressao. */
+    @FXML private void visualizarOS() { executar(() -> {
+        OrdemServico os = tabelaOS.getSelectionModel().getSelectedItem();
+        if (os == null) throw new IllegalArgumentException("Selecione uma OS na tabela.");
+        String relatorio = montarRelatorioOS(os);
+        TextArea conteudo = new TextArea(relatorio);
+        conteudo.setEditable(false); conteudo.setWrapText(true);
+        conteudo.setPrefRowCount(22); conteudo.setPrefColumnCount(75);
+        ButtonType imprimir = new ButtonType("Imprimir", ButtonBar.ButtonData.OTHER);
+        Alert janela = new Alert(Alert.AlertType.NONE);
+        janela.setTitle("Detalhes da OS #" + os.getId());
+        janela.setHeaderText("Ordem de Serviço #" + os.getId());
+        janela.getDialogPane().setContent(conteudo);
+        janela.getButtonTypes().setAll(imprimir, ButtonType.CLOSE);
+        if (janela.showAndWait().orElse(ButtonType.CLOSE) == imprimir) imprimirOS(relatorio);
+        return null;
+    }); }
+    private static String montarRelatorioOS(OrdemServico os) {
+        Cliente c = os.getCliente();
+        Funcionario f = os.getFuncionario();
+        String endereco = String.join(", ", java.util.stream.Stream.of(c.getLogradouro(), c.getNumero(),
+                c.getBairro(), c.getCidade(), c.getUf()).filter(x -> x != null && !x.isBlank()).toList());
+        return "GESTAO_OS - ORDEM DE SERVIÇO #" + os.getId()
+                + "\n============================================"
+                + "\nSTATUS: " + os.getStatus()
+                + "\nABERTURA: " + os.getDataAbertura()
+                + "\nAGENDAMENTO: " + dataCSV(os.getDataAgendada())
+                + "\nINÍCIO: " + dataCSV(os.getInicioTrabalho())
+                + "\nCONCLUSÃO: " + dataCSV(os.getFimTrabalho())
+                + "\nDURAÇÃO: " + duracao(os)
+                + "\n\nCLIENTE: " + c.getNome()
+                + "\nCPF: " + dataCSV(c.getCpf())
+                + "\nTELEFONE: " + dataCSV(c.getTelefone())
+                + "\nENDEREÇO CADASTRADO: " + endereco
+                + "\nLOCAL DO ATENDIMENTO: " + dataCSV(os.getLocalAtendimento())
+                + "\n\nFUNCIONÁRIO RESPONSÁVEL: " + f.getNome()
+                + "\nCARGO: " + dataCSV(f.getCargo())
+                + "\n\nPROBLEMA RELATADO:\n" + os.getProblema()
+                + "\n\nSERVIÇO EXECUTADO / OBSERVAÇÕES:\n" + dataCSV(os.getDescricaoServico());
+    }
+    /** Usa a impressora do sistema operacional e divide textos longos em paginas. */
+    private void imprimirOS(String relatorio) {
+        PrinterJob job = PrinterJob.createPrinterJob();
+        if (job == null) {
+            aviso(Alert.AlertType.ERROR, "Impressora indisponível", "Nenhuma impressora foi encontrada.");
+            return;
+        }
+        if (!job.showPrintDialog(tabelaOS.getScene().getWindow())) return;
+        // Uma pagina suporta aproximadamente 55 linhas com fonte monoespacada de 10pt.
+        // Quebra cada linha longa para evitar corte horizontal.
+        List<String> linhas = new ArrayList<>();
+        for (String linha : relatorio.split("\n", -1)) {
+            if (linha.isEmpty()) { linhas.add(""); continue; }
+            for (int i = 0; i < linha.length(); i += 85)
+                linhas.add(linha.substring(i, Math.min(linha.length(), i + 85)));
+        }
+        boolean sucesso = true;
+        for (int i = 0; i < linhas.size(); i += 55) {
+            Text pagina = new Text(String.join("\n", linhas.subList(i, Math.min(i + 55, linhas.size()))));
+            pagina.setFont(Font.font("Monospaced", 10));
+            if (!job.printPage(pagina)) { sucesso = false; break; }
+        }
+        if (sucesso) job.endJob(); else job.cancelJob();
+    }
+
     private static String obrigatorio(TextInputControl campo, String nome) {
         String texto = campo.getText() == null ? "" : campo.getText().trim();
         if (texto.isBlank()) throw new IllegalArgumentException("Preencha: " + nome);
@@ -307,7 +455,7 @@ public class PrincipalController {
     }
     private String mensagem(Throwable erro) {
         if (erro instanceof IllegalArgumentException) return erro.getMessage();
-        return "Verifique os dados e os vínculos existentes. Detalhe técnico: " + erro.getClass().getSimpleName();
+        return erro instanceof IllegalStateException ? erro.getMessage() : "Verifique os dados e os vínculos existentes. Detalhe técnico: " + erro.getClass().getSimpleName();
     }
     private void aviso(Alert.AlertType tipo, String titulo, String mensagem) {
         Alert alerta = new Alert(tipo, mensagem, ButtonType.OK);
