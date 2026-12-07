@@ -1,0 +1,19 @@
+classDiagram
+  class Cliente {
+    Long id
+    String nome
+    String telefone
+  }
+  class Funcionario {
+    Long id
+    String nome
+    String cargo
+  }
+  class OrdemServico {
+    Long id
+    LocalDate dataAbertura
+    String problema
+    StatusOS status
+  }
+  Cliente "1" --> "0..*" OrdemServico : solicita
+  Funcionario "1" --> "0..*" OrdemServico : responsavel

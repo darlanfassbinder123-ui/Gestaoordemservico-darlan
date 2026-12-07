@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence" version="3.0">
+ <persistence-unit name="osPU" transaction-type="RESOURCE_LOCAL">
+  <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
+  <class>gestao_os.model.Cliente</class>
+  <class>gestao_os.model.Funcionario</class>
+  <class>gestao_os.model.OrdemServico</class>
+  <properties>
+   <!-- SQLite é acessado exclusivamente pelo Hibernate; não há SQL JDBC no aplicativo. -->
+   <property name="jakarta.persistence.jdbc.driver" value="org.sqlite.JDBC"/>
+   <property name="jakarta.persistence.jdbc.url" value="jdbc:sqlite:ordens_servico.sqlite"/>
+   <property name="hibernate.dialect" value="org.hibernate.community.dialect.SQLiteDialect"/>
+   <!-- Apenas para exercício: cria/atualiza o esquema no primeiro uso. -->
+   <property name="hibernate.hbm2ddl.auto" value="update"/>
+   <property name="hibernate.show_sql" value="false"/>
+  </properties>
+ </persistence-unit>
+</persistence>

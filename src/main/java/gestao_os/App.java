@@ -6,7 +6,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 
-/** Carrega o layout FXML e inicializa o Hibernate. */
+/** Ponto de entrada: carrega o layout FXML e inicializa o Hibernate. */
 public class App extends Application {
     @Override public void start(Stage janela) throws Exception {
         FXMLLoader loader = new FXMLLoader(App.class.getResource("/view/principal.fxml"));

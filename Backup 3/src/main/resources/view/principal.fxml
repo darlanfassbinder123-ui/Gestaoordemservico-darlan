@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<BorderPane xmlns:fx="http://javafx.com/fxml" fx:controller="gestao_os.controller.PrincipalController">
+  <top><VBox spacing="5" styleClass="cabecalho">
+    <Label text="GESTÃO DE ORDENS DE SERVIÇO" styleClass="titulo"/>
+    <Label text="Projeto acadêmico LP III • JavaFX / FXML / JPA / SQLite • 3 entidades" styleClass="subtitulo"/>
+  </VBox></top>
+  <center><TabPane tabClosingPolicy="UNAVAILABLE">
+    <tabs>
+      <Tab text="Clientes"><BorderPane>
+        <top><VBox spacing="6" styleClass="painel">
+          <Label text="Cadastro de clientes" styleClass="secao"/>
+          <ScrollPane fitToWidth="true" hbarPolicy="NEVER" prefViewportHeight="240" styleClass="form-scroll">
+            <content><VBox spacing="9" styleClass="form-conteudo">
+              <Label text="Dados pessoais e contato" styleClass="grupo"/>
+              <HBox spacing="8">
+                <TextField fx:id="campoClienteNome" promptText="Nome completo *" HBox.hgrow="ALWAYS"/>
+                <TextField fx:id="campoClienteCpf" promptText="CPF (11 dígitos)" prefWidth="170"/>
+                <TextField fx:id="campoClienteTelefone" promptText="Telefone com DDD" prefWidth="170"/>
+              </HBox>
+              <TextField fx:id="campoClienteEmail" promptText="E-mail"/>
+              <Label text="Endereço do cliente (campos opcionais)" styleClass="grupo"/>
+              <HBox spacing="8">
+                <TextField fx:id="campoClienteCep" promptText="CEP (8 dígitos)" prefWidth="155"/>
+                <TextField fx:id="campoClienteLogradouro" promptText="Rua / logradouro" HBox.hgrow="ALWAYS"/>
+                <TextField fx:id="campoClienteNumero" promptText="Número / S/N" prefWidth="115"/>
+              </HBox>
+              <HBox spacing="8">
+                <TextField fx:id="campoClienteBairro" promptText="Bairro" HBox.hgrow="ALWAYS"/>
+                <TextField fx:id="campoClienteCidade" promptText="Cidade" HBox.hgrow="ALWAYS"/>
+                <TextField fx:id="campoClienteUf" promptText="UF" prefWidth="80"/>
+              </HBox>
+              <HBox spacing="8">
+                <TextField fx:id="campoClienteComplemento" promptText="Complemento" HBox.hgrow="ALWAYS"/>
+                <TextField fx:id="campoClienteReferencia" promptText="Ponto de referência" HBox.hgrow="ALWAYS"/>
+              </HBox>
+            </VBox></content>
+          </ScrollPane>
+          <HBox spacing="8"><Button text="Salvar cliente" onAction="#salvarCliente" styleClass="destaque"/><Button text="Novo / Limpar" onAction="#limparCliente"/><Button text="Excluir" onAction="#excluirCliente"/></HBox>
+          <Separator/>
+          <TextField fx:id="buscaCliente" promptText="Pesquisar por nome, CPF ou cidade..."/>
+        </VBox></top>
+        <center><TableView fx:id="tabelaClientes"><columns>
+          <TableColumn fx:id="colunaClienteId" text="ID" prefWidth="70"/>
+          <TableColumn fx:id="colunaClienteNome" text="Nome" prefWidth="410"/>
+          <TableColumn fx:id="colunaClienteTelefone" text="Telefone" prefWidth="200"/>
+        </columns></TableView></center>
+        <bottom><Label fx:id="totalClientes" styleClass="rodape"/></bottom>
+      </BorderPane></Tab>
+      <Tab text="Funcionários"><BorderPane>
+        <top><VBox spacing="10" styleClass="painel">
+          <Label text="Cadastro de funcionários" styleClass="secao"/>
+          <Label text="Identificação e contato" styleClass="grupo"/>
+          <HBox spacing="8"><TextField fx:id="campoFuncionarioNome" promptText="Nome completo *" HBox.hgrow="ALWAYS"/>
+            <TextField fx:id="campoFuncionarioCargo" promptText="Cargo / função *" prefWidth="270"/></HBox>
+          <HBox spacing="8"><TextField fx:id="campoFuncionarioTelefone" promptText="Telefone com DDD" prefWidth="230"/>
+            <TextField fx:id="campoFuncionarioEmail" promptText="E-mail" HBox.hgrow="ALWAYS"/></HBox>
+          <HBox spacing="8"><Button text="Salvar funcionário" onAction="#salvarFuncionario" styleClass="destaque"/>
+            <Button text="Novo / Limpar" onAction="#limparFuncionario"/><Button text="Excluir" onAction="#excluirFuncionario"/></HBox>
+          <Separator/><TextField fx:id="buscaFuncionario" promptText="Pesquisar por nome ou cargo..."/>
+        </VBox></top>
+        <center><TableView fx:id="tabelaFuncionarios"><columns>
+          <TableColumn fx:id="colunaFuncionarioId" text="ID" prefWidth="70"/>
+          <TableColumn fx:id="colunaFuncionarioNome" text="Nome" prefWidth="410"/>
+          <TableColumn fx:id="colunaFuncionarioCargo" text="Cargo" prefWidth="220"/>
+        </columns></TableView></center>
+      </BorderPane></Tab>
+      <Tab text="Ordens de serviço"><BorderPane>
+        <top><VBox spacing="6" styleClass="painel">
+          <Label text="Abertura e acompanhamento de ordens de serviço" styleClass="secao"/>
+          <ScrollPane fitToWidth="true" hbarPolicy="NEVER" prefViewportHeight="315" styleClass="form-scroll">
+            <content><VBox spacing="9" styleClass="form-conteudo">
+              <Label text="Identificação e vínculos" styleClass="grupo"/>
+              <HBox spacing="8">
+                <ComboBox fx:id="comboCliente" promptText="Cliente *" prefWidth="240" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                <ComboBox fx:id="comboFuncionario" promptText="Funcionário responsável *" prefWidth="240" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                <ComboBox fx:id="comboStatus" prefWidth="150"/>
+              </HBox>
+              <HBox spacing="8">
+                <TextField fx:id="campoNumeroReferencia" promptText="Assistentes que auxiliaram no serviço" HBox.hgrow="ALWAYS"/>
+                <DatePicker fx:id="campoDataAgendada" promptText="Data agendada" prefWidth="180"/>
+              </HBox>
+              <TextField fx:id="campoLocalAtendimento" promptText="Local de atendimento (se diferente do endereço do cliente)"/>
+              <Label text="Relato do problema *" styleClass="grupo"/>
+              <TextArea fx:id="campoProblema" promptText="Descreva o problema relatado..." prefRowCount="3" wrapText="true"/>
+              <Label text="Serviço executado / observações" styleClass="grupo"/>
+              <TextArea fx:id="campoDescricaoServico" promptText="Registre as atividades realizadas e o resultado..." prefRowCount="3" wrapText="true"/>
+              <HBox spacing="18"><Label fx:id="labelAbertura" text="Abertura: na criação"/>
+                <Label fx:id="labelInicio" text="Início: não iniciado"/>
+                <Label fx:id="labelFim" text="Conclusão: não concluído"/></HBox>
+              <Label text="As datas de início e conclusão são registradas automaticamente conforme o status." styleClass="ajuda"/>
+            </VBox></content>
+          </ScrollPane>
+          <HBox spacing="8"><Button text="Salvar OS" onAction="#salvarOS" styleClass="destaque"/>
+            <Button text="Nova / Limpar" onAction="#limparOS"/><Button text="Excluir OS" onAction="#excluirOS"/></HBox>
+          <Separator/><TextField fx:id="buscaOS" promptText="Pesquisar por OS, referência, cliente, funcionário ou problema..."/>
+        </VBox></top>
+        <center><TableView fx:id="tabelaOS"><columns>
+          <TableColumn fx:id="colunaOSId" text="OS" prefWidth="60"/>
+          <TableColumn fx:id="colunaOSReferencia" text="Referência" prefWidth="120"/>
+          <TableColumn fx:id="colunaOSCliente" text="Cliente" prefWidth="185"/>
+          <TableColumn fx:id="colunaOSFuncionario" text="Responsável" prefWidth="170"/>
+          <TableColumn fx:id="colunaOSAgendamento" text="Agendado" prefWidth="110"/>
+          <TableColumn fx:id="colunaOSStatus" text="Status" prefWidth="115"/>
+        </columns></TableView></center>
+        <bottom><Label fx:id="totalOS" styleClass="rodape"/></bottom>
+      </BorderPane></Tab>
+    </tabs>
+  </TabPane></center>
+</BorderPane>

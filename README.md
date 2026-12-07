@@ -1,89 +1,160 @@
-# Gestão de Ordens de Serviço — LP III
+# Gestao_OS — Gerenciamento de Ordens de Serviço
 
-## 1. Problema e objetivo
-Aplicação **desktop independente** para cadastrar clientes e funcionários e registrar ordens de serviço, associando cada OS ao cliente e ao profissional responsável.
+Aplicação desktop independente, desenvolvida para a disciplina de **Linguagem de Programação III** com **JavaFX, FXML, Hibernate/JPA e SQLite**. O tema foi inspirado em um trabalho anterior de Banco de Dados, mas a implementação Java é independente.
 
-O tema é inspirado em um estudo anterior de banco de dados, **mas este é um novo projeto**, implementado para atender aos objetivos de Linguagem de Programação III. Não depende de nenhum arquivo, banco ou aplicação anterior.
+> **Versão atual:** dashboard, cadastros ampliados e ciclo de vida de ordens de serviço. O usuário já testou a versão anterior no NetBeans; **as alterações desta versão ainda precisam ser compiladas e testadas no NetBeans**.
+
+## 1. Objetivo
+
+Gerenciar clientes, funcionários e ordens de serviço em uma aplicação desktop local. Cada OS tem um cliente e um funcionário responsável e pode passar pelos estados **Aberta → Em operação → Concluída**.
 
 ## 2. Integrantes
-Preencher com nome(s) e turma antes da entrega.
+
+- Integrante(s): **[PREENCHER]**
+- Instituição e turma: **[PREENCHER]**
 
 ## 3. Funcionalidades
-- **Clientes:** incluir, listar, pesquisar, editar e excluir.
-- **Funcionários:** incluir, listar, pesquisar, editar e excluir.
-- **Ordens:** abrir, listar, pesquisar, editar, mudar status e excluir.
-- Validação dos campos obrigatórios; confirmações antes de excluir; mensagens de erro e sucesso.
-- Não permite excluir cliente ou funcionário enquanto houver OS vinculadas.
-- **SQLite**: dados permanecem após fechar e reabrir a aplicação.
 
-**Regra simplificadora desta etapa:** cada OS pertence a um cliente e tem um funcionário responsável. Várias OS podem apontar para o mesmo cliente ou funcionário. A associação N:N de múltiplos responsáveis poderá ser implementada em outra etapa.
+| Área | Recursos |
+| --- | --- |
+| Painel geral | Total de OS, abertas, em operação, concluídas, percentual concluído e últimas 8 ordens |
+| Clientes | Cadastro, edição, pesquisa e exclusão; CPF validado por dígitos verificadores, contato e endereço; total de OS por cliente |
+| Funcionários | Cadastro, edição, pesquisa e exclusão; nome, cargo, telefone e e-mail; total de OS e OS concluídas por funcionário |
+| Ordens de serviço | Cadastro, edição, pesquisa e exclusão; número **ID automático**, cliente, funcionário, local, data agendada, problema e serviço realizado |
+| Ciclo de vida da OS | Início automático ao passar para *Em operação*, conclusão automática ao passar para *Concluída* e cálculo de duração |
+| Regras de negócio | Exige descrição do serviço antes da conclusão; impede retroceder o status; impede excluir cliente/funcionário associado a uma OS |
+| Pesquisa e interface | Filtros de texto e status nas OS, `ObservableList`, `FilteredList`, bindings e listeners |
+| Persistência | SQLite por meio de JPA/Hibernate, com transações e rollback em caso de falha de persistência |
 
-## 4. Tecnologias
-Java (código compatível com Java 17), Maven, JavaFX 21, FXML, CSS, JPA/Hibernate 6.6 e SQLite. As bibliotecas estão declaradas no `pom.xml`.
+**Escopo deliberado:** apenas **três entidades persistentes**, `Cliente`, `Funcionario` e `OrdemServico`. `StatusOS` é uma enumeração, não uma entidade. Não há tabela de endereços, serviços, veículos, imagens ou histórico de status.
 
-## 5. Executar no NetBeans (como no FoodTruck)
-1. Use um NetBeans configurado com **JDK 21** (a mesma recomendação do exemplo FoodTruck). O Java 8 não é suficiente.
-2. Extraia o ZIP. No NetBeans, vá a **Arquivo > Abrir projeto** e selecione a pasta `Gestao_OS` que contém `pom.xml`.
-3. Aguarde o NetBeans carregar o projeto Maven e baixar as dependências na primeira execução (internet necessária).
-4. Clique em **Executar projeto (F6)**. O arquivo `nbactions.xml` já configura o comando `clean javafx:run` dentro do NetBeans.
-5. Cadastre primeiro um cliente e um funcionário; depois crie uma ordem de serviço.
+**Campo removido:** não existe mais “número de referência externo”. O sistema usa somente o ID automático da OS. Se você já utilizou uma versão anterior, a coluna antiga pode permanecer no arquivo SQLite, sem ser usada pelo aplicativo, porque o modo `hibernate.hbm2ddl.auto=update` não remove colunas antigas.
 
-**Não é preciso instalar o Maven separadamente para abrir pelo NetBeans que já oferece integração com Maven.** Entretanto, a IDE precisa ter um JDK compatível configurado. O `pom.xml` compila o código usando linguagem Java 17; as bibliotecas JavaFX 21 devem ser executadas com JDK 21 ou compatível.
+## 4. Regras da ordem de serviço
 
-**Alternativa pelo terminal:** com JDK e Maven instalados, dentro da pasta do `pom.xml`, execute `mvn clean javafx:run`.
+1. Ao criar uma OS, são obrigatórios **cliente, funcionário e relato do problema**.
+2. O número da OS é atribuído automaticamente pelo banco após salvar.
+3. A data de abertura é preenchida automaticamente na criação. A data agendada é opcional.
+4. O fluxo permitido é **Aberta → Em operação → Concluída**. Uma OS não pode saltar diretamente de Aberta para Concluída nem voltar para estados anteriores.
+5. Ao entrar em *Em operação*, grava-se a primeira data/hora de início; ao entrar em *Concluída*, grava-se a data/hora de conclusão.
+6. Para concluir, a descrição do serviço executado deve estar preenchida.
+7. O sistema calcula a duração entre o início e o fim. Para OS em andamento, o valor exibido é calculado quando a tabela é atualizada; **não é um cronômetro em tempo real**.
+8. Uma OS concluída pode ter seus dados descritivos corrigidos, mas não pode ser reaberta pelo fluxo atual.
 
-O arquivo `ordens_servico.sqlite` será criado automaticamente na pasta de execução. Não envie o banco de testes ao GitHub.
+## 5. Tecnologias
 
-## 6. Estrutura
-```text
-src/main/java/gestao_os/
-  App.java                  -> inicia a interface
-  model/                   -> entidades e enum de status
-  controller/              -> eventos, tabelas, filtros e vinculações
-  repository/              -> consultas e transações genéricas
-  service/                 -> regras de negócio da OS
-  persistencia/            -> fábrica de EntityManager
-src/main/resources/
-  META-INF/persistence.xml -> configura o SQLite/Hibernate
-  view/principal.fxml      -> tela com três abas
-  view/estilo.css          -> aparência visual
+- Java com compilação configurada para **Java 17**, usando **JDK 21** recomendado para executar esta configuração.
+- JavaFX 21.0.6, FXML e CSS.
+- JPA / Hibernate 6.6.15.Final.
+- SQLite JDBC 3.49.1.0, utilizado **indiretamente pelo Hibernate** (não há JDBC direto no código da aplicação).
+- Maven, NetBeans, Git e GitHub.
+
+As dependências e versões constam no [`pom.xml`](pom.xml).
+
+## 6. Abrir e executar no NetBeans (Windows)
+
+1. Instale ou configure um NetBeans com suporte a Maven e **JDK 21**.
+2. Baixe/clone o repositório e abra no NetBeans a pasta que contém `pom.xml`.
+3. Aguarde o Maven baixar as dependências (precisa de internet na primeira vez).
+4. Use **Run Project / Executar projeto (F6)**. O arquivo `nbactions.xml` define `clean javafx:run`.
+5. Cadastre um cliente, depois um funcionário, e só então abra uma OS.
+
+No terminal, com Java e Maven disponíveis:
+
+```bash
+mvn clean javafx:run
 ```
 
-## 7. Banco e relações
-- Cliente `1:N` OrdemServico (`@ManyToOne` no lado de OS)
-- Funcionario `1:N` OrdemServico (`@ManyToOne` no lado de OS)
-- IDs gerados por `@GeneratedValue`; status guardado como texto via `@Enumerated(EnumType.STRING)`.
-- Toda gravação/exclusão usa `EntityTransaction`; em erro ocorre `rollback`.
-- O driver SQLite é usado **pelo Hibernate**. O código da aplicação não utiliza JDBC diretamente.
+**Banco:** `ordens_servico.sqlite` é criado no diretório de trabalho da execução. A configuração `hibernate.hbm2ddl.auto=update` cria/atualiza as tabelas neste exercício. **Faça backup do SQLite antes de substituir uma versão anterior.** O banco de testes não deve ser enviado ao GitHub.
 
-## 8. Conceitos da disciplina e onde encontrá-los
-| Conceito | Local | Evidência |
-|---|---|---|
-| Entidades JPA | `model/` | `@Entity`, `@Id`, `@ManyToOne` |
-| CRUD e transações | `repository/Repositorio.java` | `merge`, `remove`, `commit`, `rollback` |
-| JavaFX/FXML | `view/principal.fxml` | TableView, ComboBox, abas, TextField, TextArea, Alert |
-| ObservableList | `PrincipalController` | listas ligadas a tabelas/combos |
-| Binding | `PrincipalController.initialize()` | contadores atualizados automaticamente |
-| Listener | `PrincipalController.initialize()` | seleção de linha e pesquisa |
-| Lambda / Streams | `PrincipalController` | filtros, `anyMatch`, `filter/findFirst` |
-| Camada service | `OrdemServicoService` | valida o fluxo de abertura/edição da OS |
+**Empacotamento:** a geração de Fat JAR e instalador Windows ainda será realizada em etapa posterior; não afirmar que existe um `.exe` pronto.
 
-## 9. Roteiro rápido de teste manual
-1. Salve um cliente; edite-o selecionando a linha; pesquise pelo nome.
-2. Cadastre um funcionário; edite cargo; pesquise.
-3. Crie uma OS escolhendo ambos nos ComboBoxes; altere o status para concluída.
-4. Tente excluir um cliente com OS: a operação deve ser bloqueada.
-5. Exclua a OS; depois exclua o cliente e funcionário, confirmando nos Alerts.
-6. Feche e reabra a aplicação para conferir os registros persistidos.
-7. Tente salvar campos vazios e observe a validação.
+## 7. Estrutura do projeto
 
-## 10. Documentação pendente para entrega final
-- [ ] Inserir nomes dos integrantes.
-- [ ] Fazer captura das telas reais em `docs/imagens/`.
-- [ ] Criar imagem final do diagrama de classes em `docs/diagrama-classes.png`.
-- [ ] Subir repositório com commits genuínos de desenvolvimento (não fabricar histórico).
-- [ ] Gravar vídeo com até 5 minutos, publicar como não listado e adicionar link aqui.
-- [ ] Informar URL do GitHub no Moodle.
+```text
+Gestao_OS/
+├── .gitignore
+├── nbactions.xml               # Execução F6 no NetBeans
+├── pom.xml
+├── README.md
+├── docs/
+│   ├── diagrama-classes.png     # Diagrama compatível com o modelo atual
+│   └── diagrama-classes.mmd     # Fonte Mermaid do diagrama
+└── src/main/
+    ├── java/gestao_os/
+    │   ├── App.java
+    │   ├── controller/PrincipalController.java
+    │   ├── model/Cliente.java
+    │   ├── model/Funcionario.java
+    │   ├── model/OrdemServico.java
+    │   ├── model/StatusOS.java
+    │   ├── persistencia/JpaUtil.java
+    │   ├── repository/Repositorio.java
+    │   └── service/OrdemServicoService.java
+    └── resources/
+        ├── META-INF/persistence.xml
+        └── view/
+            ├── principal.fxml
+            └── estilo.css
+```
 
-## 11. Notas técnicas
-Esta é uma **primeira versão de estudo**. Não inclui login, anexos, veículos, endereço nem alocação de múltiplos técnicos. A persistência usa `hibernate.hbm2ddl.auto=update`, adequada ao exercício, não a um ambiente de produção.
+## 8. Modelo de dados e diagrama
+
+- `OrdemServico` usa `@ManyToOne` para associar-se a um `Cliente` e um `Funcionario`.
+- Cada Cliente ou Funcionário pode estar associado a várias ordens.
+- `@Entity`, `@Id`, `@GeneratedValue` e `@JoinColumn` realizam o mapeamento JPA.
+- `Repositorio` executa operações via `EntityManager` e transações com `commit`/`rollback`.
+
+![Diagrama de classes](docs/diagrama-classes.png)
+
+## 9. Conceitos avaliados na disciplina
+
+| Conceito | Onde está demonstrado |
+| --- | --- |
+| Classes e orientação a objetos | `model`, `repository`, `service`, `controller` |
+| `TableView`, `ComboBox`, `DatePicker`, `TextArea` e `Alert` | `principal.fxml` e `PrincipalController` |
+| `ObservableList` e `FilteredList` | Tabelas e pesquisas das três entidades |
+| Bindings | Contadores de tabela e botões de exclusão desabilitados sem seleção |
+| Listeners | Seleção da tabela preenche formulários; texto/status atualiza filtros |
+| Streams | Indicadores do dashboard, última OS, OS por cliente/funcionário, pesquisa e vínculos |
+| JPA e relacionamentos | `Cliente`, `Funcionario` e `OrdemServico` |
+| Transações / rollback | `Repositorio.emTransacao` |
+| Regras de negócio | `OrdemServicoService.prepararStatus` |
+| Validação e mensagens | Campos, CPF, e-mail, telefone, datas/status e `Alert` |
+
+Os comentários no código explicam especialmente a persistência, o uso de coleções e as regras de negócio.
+
+## 10. Testes
+
+**Realizados pelo usuário na versão anterior:** cadastrar cliente, cadastrar funcionário, criar OS, alterar status, excluir registros e reiniciar mantendo os dados.
+
+**Repetir na versão atual (ainda pendente):**
+
+- [ ] Compilar e iniciar no NetBeans sem erros.
+- [ ] Verificar números reais do dashboard e atualização após inserir/excluir OS.
+- [ ] Cadastrar/editar clientes com CPF válido e testar rejeição de CPF inválido/duplicado.
+- [ ] Conferir total de OS ao selecionar cliente e funcionário.
+- [ ] Criar uma OS e verificar ID automático e agendamento.
+- [ ] Tentar concluir uma OS aberta (deve impedir).
+- [ ] Colocar Em operação, depois tentar Concluída sem serviço executado (deve impedir).
+- [ ] Preencher serviço executado, concluir e confirmar datas/duração.
+- [ ] Tentar reabrir OS concluída (deve impedir).
+- [ ] Testar pesquisa por texto e filtro por status combinados.
+- [ ] Fechar/reabrir, conferir dados preservados e testar exclusão de registros vinculados.
+
+## 11. Capturas de tela e vídeo
+
+**Pendente:** adicionar imagens reais em `docs/imagens/` (painel, clientes, funcionários e ordens de serviço) e mostrar cada uma aqui no README.
+
+**Pendente:** vídeo de apresentação de até cinco minutos, publicado no YouTube como **não listado**, com link inserido aqui: **[LINK DO VÍDEO]**.
+
+## 12. Entrega
+
+- Subir código completo, `pom.xml`, `.gitignore`, README, diagrama e imagens no GitHub.
+- Não subir `target/`, `dist/`, arquivos `.sqlite` ou credenciais.
+- Registrar commits reais das etapas do desenvolvimento; em dupla, cada integrante deve contribuir com commits relevantes e participar do vídeo.
+- No Moodle, entregar **somente o link do repositório GitHub**.
+
+## Pesquisa de cliente e funcionario na OS
+
+Os campos Cliente e Funcionario responsavel aceitam digitacao e filtram a lista por nome. Para vincular uma OS, selecione um registro na lista; um texto sem cadastro correspondente nao e salvo. A implementacao usa `FilteredList`, eventos de teclado e `StringConverter` no `PrincipalController.java`.

@@ -1,0 +1,18 @@
+/* Estilos centralizados para manter aparência consistente nas três abas. */
+.root { -fx-font-family: "Segoe UI", "Arial"; -fx-font-size: 13px; -fx-background-color: #f5f7fb; }
+.cabecalho { -fx-padding: 22px; -fx-background-color: #182b43; }
+.titulo { -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 21px; }
+.subtitulo { -fx-text-fill: #c5d2df; }
+.painel { -fx-padding: 18px; -fx-background-color: white; }
+.secao { -fx-font-weight: bold; -fx-font-size: 17px; -fx-padding: 0 0 7px 0; }
+.button { -fx-cursor: hand; -fx-padding: 9px 15px; }
+.destaque { -fx-background-color: #2563a6; -fx-text-fill: white; -fx-font-weight: bold; }
+.rodape { -fx-padding: 12px; -fx-text-fill: #4b5f72; }
+.table-view { -fx-background-color: white; }
+
+/* Formularios longos rolam sem esconder os botoes e a lista de registros. */
+.form-scroll { -fx-background-color: transparent; -fx-background: white; -fx-border-color: #e1e7ee; -fx-border-radius: 5px; }
+.form-conteudo { -fx-padding: 11px; -fx-background-color: white; }
+.grupo { -fx-font-weight: bold; -fx-text-fill: #294560; }
+.ajuda { -fx-text-fill: #63778c; -fx-font-size: 11px; }
+.text-field, .combo-box, .date-picker, .text-area { -fx-font-size: 13px; }

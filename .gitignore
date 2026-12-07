@@ -1,18 +1,9 @@
-# Maven
-/target/
-
-# Arquivos de distribuição
-/dist/
-
-# Configurações particulares do NetBeans
-/nbproject/private/
-
-# Banco de dados local
-meu_banco.sqlite
+target/
+dist/
+*.sqlite
 *.sqlite-journal
-
-# Arquivos compilados
+*.sqlite-shm
+*.sqlite-wal
+.idea/
+.vscode/
 *.class
-
-# Logs
-*.log

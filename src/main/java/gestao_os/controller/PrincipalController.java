@@ -7,10 +7,16 @@ import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.util.StringConverter;
+import java.util.function.Function;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import java.time.LocalDateTime;
+import java.time.Duration;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.function.Supplier;
@@ -53,12 +59,22 @@ public class PrincipalController {
     @FXML private ComboBox<Funcionario> comboFuncionario;
     @FXML private ComboBox<StatusOS> comboStatus;
     @FXML private TextArea campoProblema, campoDescricaoServico;
-    @FXML private TextField campoNumeroReferencia, campoLocalAtendimento;
+    @FXML private TextField campoLocalAtendimento;
     @FXML private DatePicker campoDataAgendada;
     @FXML private Label labelAbertura, labelInicio, labelFim;
-    @FXML private TableColumn<OrdemServico, String> colunaOSReferencia, colunaOSAgendamento;
+    @FXML private TableColumn<OrdemServico, String> colunaOSAgendamento, colunaOSDuracao;
     @FXML private TextField buscaOS;
-    @FXML private Label totalOS;
+    @FXML private Label totalOS, labelDuracao;
+    @FXML private Label painelTotal, painelAbertas, painelOperacao, painelConcluidas;
+    @FXML private Label painelTaxa, labelClienteOS, labelFuncionarioOS;
+    @FXML private TableView<OrdemServico> tabelaRecentes;
+    @FXML private TableColumn<OrdemServico, String> colunaRecenteId, colunaRecenteCliente, colunaRecenteStatus;
+    @FXML private Button botaoExcluirCliente, botaoExcluirFuncionario, botaoExcluirOS;
+    @FXML private ComboBox<StatusOS> filtroStatusOS;
+    private final ObservableList<OrdemServico> recentes = FXCollections.observableArrayList();
+    // Listas filtradas SOMENTE para os seletores de uma Ordem de Servico.
+    private FilteredList<Cliente> clientesParaOS;
+    private FilteredList<Funcionario> funcionariosParaOS;
 
     @FXML private void initialize() {
         // PropertyValueFactory usa o getter correspondente (ex.: nome -> getNome()).
@@ -70,7 +86,12 @@ public class PrincipalController {
         colunaFuncionarioCargo.setCellValueFactory(new PropertyValueFactory<>("cargo"));
         colunaOSId.setCellValueFactory(new PropertyValueFactory<>("id"));
         colunaOSStatus.setCellValueFactory(new PropertyValueFactory<>("status"));
-        colunaOSReferencia.setCellValueFactory(new PropertyValueFactory<>("numeroReferencia"));
+        // A OS já tem ID automático; não utilizamos referência externa.
+        colunaOSDuracao.setCellValueFactory(c -> new SimpleStringProperty(duracao(c.getValue())));
+        colunaRecenteId.setCellValueFactory(c -> new SimpleStringProperty("#" + c.getValue().getId()));
+        colunaRecenteCliente.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getCliente().getNome()));
+        colunaRecenteStatus.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getStatus().toString()));
+        tabelaRecentes.setItems(recentes);
         colunaOSAgendamento.setCellValueFactory(c -> new javafx.beans.property.SimpleStringProperty(
                 c.getValue().getDataAgendada() == null ? "" : c.getValue().getDataAgendada().toString()));
 
@@ -90,18 +111,33 @@ public class PrincipalController {
                 clientesVisiveis.setPredicate(c -> contem(c.getNome(), novo) || contem(c.getCpf(), novo) || contem(c.getCidade(), novo)));
         buscaFuncionario.textProperty().addListener((obs, anterior, novo) ->
                 funcionariosVisiveis.setPredicate(f -> contem(f.getNome(), novo) || contem(f.getCargo(), novo)));
-        buscaOS.textProperty().addListener((obs, anterior, novo) ->
-                osVisiveis.setPredicate(o -> contem(o.getProblema(), novo) ||
-                        contem(o.getCliente().getNome(), novo) || contem(o.getNumeroReferencia(), novo) ||
-                        contem(o.getFuncionario().getNome(), novo) || contem(String.valueOf(o.getId()), novo)));
+        // Dois filtros funcionam juntos: texto E situação da OS.
+        Runnable atualizarFiltro = () -> osVisiveis.setPredicate(o -> {
+            String termo = buscaOS.getText();
+            StatusOS status = filtroStatusOS.getValue();
+            boolean textoCorresponde = contem(o.getProblema(), termo)
+                    || contem(o.getCliente().getNome(), termo)
+                    || contem(o.getFuncionario().getNome(), termo)
+                    || contem(String.valueOf(o.getId()), termo);
+            return textoCorresponde && (status == null || o.getStatus() == status);
+        });
+        buscaOS.textProperty().addListener((obs, anterior, novo) -> atualizarFiltro.run());
+        filtroStatusOS.valueProperty().addListener((obs, anterior, novo) -> atualizarFiltro.run());
 
         // Bindings mantém os rótulos atualizados automaticamente após inserção/exclusão.
         totalClientes.textProperty().bind(Bindings.size(clientesVisiveis).asString("Clientes exibidos: %d"));
         totalOS.textProperty().bind(Bindings.size(osVisiveis).asString("Ordens exibidas: %d"));
-        comboCliente.setItems(clientes);
-        comboFuncionario.setItems(funcionarios);
+        // Ao digitar, os ComboBoxes mostram apenas os cadastros correspondentes.
+        // O valor salvo continua sendo a entidade selecionada, nunca um nome digitado.
+        clientesParaOS = configurarPesquisa(comboCliente, clientes, Cliente::getNome);
+        funcionariosParaOS = configurarPesquisa(comboFuncionario, funcionarios, Funcionario::getNome);
         comboStatus.setItems(FXCollections.observableArrayList(StatusOS.values()));
         comboStatus.setValue(StatusOS.ABERTA);
+        filtroStatusOS.getItems().setAll(StatusOS.values());
+        // O binding impede uma exclusão sem registro selecionado.
+        botaoExcluirCliente.disableProperty().bind(tabelaClientes.getSelectionModel().selectedItemProperty().isNull());
+        botaoExcluirFuncionario.disableProperty().bind(tabelaFuncionarios.getSelectionModel().selectedItemProperty().isNull());
+        botaoExcluirOS.disableProperty().bind(tabelaOS.getSelectionModel().selectedItemProperty().isNull());
 
         // Listeners preenchem o formulário quando o usuário seleciona uma linha.
         tabelaClientes.getSelectionModel().selectedItemProperty().addListener((o, a, c) -> {
@@ -112,20 +148,28 @@ public class PrincipalController {
                 preencher(campoClienteNumero, c.getNumero()); preencher(campoClienteBairro, c.getBairro());
                 preencher(campoClienteCidade, c.getCidade()); preencher(campoClienteUf, c.getUf());
                 preencher(campoClienteComplemento, c.getComplemento()); preencher(campoClienteReferencia, c.getPontoReferencia());
+                labelClienteOS.setText("Ordens deste cliente: " + ordens.stream()
+                        .filter(os -> os.getCliente().getId().equals(c.getId())).count());
             }
         });
         tabelaFuncionarios.getSelectionModel().selectedItemProperty().addListener((o, a, f) -> {
             if (f != null) {
                 campoFuncionarioNome.setText(f.getNome()); campoFuncionarioCargo.setText(f.getCargo());
                 preencher(campoFuncionarioTelefone, f.getTelefone()); preencher(campoFuncionarioEmail, f.getEmail());
+                long total = ordens.stream().filter(os -> os.getFuncionario().getId().equals(f.getId())).count();
+                long concluidas = ordens.stream().filter(os -> os.getFuncionario().getId().equals(f.getId()))
+                        .filter(os -> os.getStatus() == StatusOS.CONCLUIDA).count();
+                labelFuncionarioOS.setText("OS atribuídas: " + total + " | Concluídas: " + concluidas);
             }
         });
         tabelaOS.getSelectionModel().selectedItemProperty().addListener((o, a, os) -> {
             if (os != null) {
+                // Restaura a lista antes de selecionar um registro que pode estar oculto pelo filtro.
+                clientesParaOS.setPredicate(c -> true);
+                funcionariosParaOS.setPredicate(f -> true);
                 selecionarPorId(comboCliente, os.getCliente().getId(), Cliente::getId);
                 selecionarPorId(comboFuncionario, os.getFuncionario().getId(), Funcionario::getId);
                 comboStatus.setValue(os.getStatus()); campoProblema.setText(os.getProblema());
-                preencher(campoNumeroReferencia, os.getNumeroReferencia());
                 preencher(campoLocalAtendimento, os.getLocalAtendimento());
                 campoDescricaoServico.setText(os.getDescricaoServico() == null ? "" : os.getDescricaoServico());
                 campoDataAgendada.setValue(os.getDataAgendada());
@@ -155,13 +199,68 @@ public class PrincipalController {
     private void apresentarDatas(OrdemServico os) {
         labelAbertura.setText("Abertura: " + os.getDataAbertura());
         labelInicio.setText("Inicio: " + (os.getInicioTrabalho() == null ? "Nao iniciado" : os.getInicioTrabalho().format(FORMATO_DATA)));
-        labelFim.setText("Conclusao: " + (os.getFimTrabalho() == null ? "Nao concluido" : os.getFimTrabalho().format(FORMATO_DATA)));
+        labelFim.setText("Conclusão: " + (os.getFimTrabalho() == null ? "não concluída" : os.getFimTrabalho().format(FORMATO_DATA)));
+        labelDuracao.setText("Duração: " + duracao(os));
+    }
+    /** Calcula horas e minutos sem criar uma entidade extra. */
+    private static String duracao(OrdemServico os) {
+        if (os.getInicioTrabalho() == null) return "Não iniciada";
+        LocalDateTime fim = os.getFimTrabalho() == null ? LocalDateTime.now() : os.getFimTrabalho();
+        long minutos = Math.max(0, Duration.between(os.getInicioTrabalho(), fim).toMinutes());
+        return String.format("%dh %02dmin%s", minutos / 60, minutos % 60,
+                os.getFimTrabalho() == null ? " (em curso)" : "");
+    }
+    private static boolean cpfValido(String cpf) {
+        if (!cpf.matches("\\d{11}") || cpf.chars().distinct().count() == 1) return false;
+        int soma = 0;
+        for (int i = 0; i < 9; i++) soma += Character.digit(cpf.charAt(i), 10) * (10 - i);
+        int resto = (soma * 10) % 11;
+        int primeiro = resto == 10 ? 0 : resto;
+        if (primeiro != Character.digit(cpf.charAt(9), 10)) return false;
+        soma = 0;
+        for (int i = 0; i < 10; i++) soma += Character.digit(cpf.charAt(i), 10) * (11 - i);
+        resto = (soma * 10) % 11;
+        return (resto == 10 ? 0 : resto) == Character.digit(cpf.charAt(10), 10);
     }
     private static boolean contem(String texto, String termo) {
         String a = texto == null ? "" : texto.toLowerCase(Locale.ROOT);
         String b = termo == null ? "" : termo.toLowerCase(Locale.ROOT).trim();
         return a.contains(b);
     }
+    /**
+     * Torna um ComboBox pesquisavel sem criar novos registros.
+     * KEY_RELEASED executa o filtro somente quando o usuario digita;
+     * assim, escolher um item com o mouse nao dispara outra pesquisa.
+     */
+    private static <T> FilteredList<T> configurarPesquisa(
+            ComboBox<T> combo, ObservableList<T> origem, Function<T, String> obterNome) {
+        FilteredList<T> filtrados = new FilteredList<>(origem, item -> true);
+        combo.setEditable(true);
+        combo.setItems(filtrados);
+        combo.setConverter(new StringConverter<>() {
+            @Override public String toString(T item) {
+                return item == null ? "" : obterNome.apply(item);
+            }
+            @Override public T fromString(String texto) {
+                // Texto digitado nao cadastra nem identifica sozinho uma entidade.
+                // So aceita um nome EXATO e unico da lista original.
+                var encontrados = origem.stream()
+                        .filter(item -> obterNome.apply(item).equalsIgnoreCase(texto.trim()))
+                        .limit(2).toList();
+                return encontrados.size() == 1 ? encontrados.get(0) : null;
+            }
+        });
+        combo.getEditor().addEventFilter(KeyEvent.KEY_RELEASED, evento -> {
+            KeyCode tecla = evento.getCode();
+            if (tecla == KeyCode.UP || tecla == KeyCode.DOWN || tecla == KeyCode.ENTER
+                    || tecla == KeyCode.ESCAPE || tecla == KeyCode.TAB) return;
+            String digitado = combo.getEditor().getText();
+            filtrados.setPredicate(item -> contem(obterNome.apply(item), digitado));
+            if (!digitado.isBlank() && !combo.isShowing()) combo.show();
+        });
+        return filtrados;
+    }
+
     private static <T> void selecionarPorId(ComboBox<T> combo, Long id, java.util.function.Function<T,Long> extrairId) {
         combo.getItems().stream().filter(x -> extrairId.apply(x).equals(id)).findFirst().ifPresent(combo::setValue);
     }
@@ -169,7 +268,33 @@ public class PrincipalController {
         clientes.setAll(clientesRepo.listar());
         funcionarios.setAll(funcionariosRepo.listar());
         ordens.setAll(osRepo.listar());
+        atualizarPainel();
     }
+    /** Streams: agrega os mesmos registros que alimentam as tabelas. */
+    private void atualizarPainel() {
+        long abertas = ordens.stream().filter(o -> o.getStatus() == StatusOS.ABERTA).count();
+        long operacao = ordens.stream().filter(o -> o.getStatus() == StatusOS.EM_OPERACAO).count();
+        long concluidas = ordens.stream().filter(o -> o.getStatus() == StatusOS.CONCLUIDA).count();
+        painelTotal.setText(String.valueOf(ordens.size()));
+        painelAbertas.setText(String.valueOf(abertas));
+        painelOperacao.setText(String.valueOf(operacao));
+        painelConcluidas.setText(String.valueOf(concluidas));
+        painelTaxa.setText(ordens.isEmpty() ? "0% concluídas"
+                : String.format(Locale.forLanguageTag("pt-BR"), "%.0f%% concluídas", 100.0 * concluidas / ordens.size()));
+        recentes.setAll(ordens.stream().sorted((a, b) -> b.getId().compareTo(a.getId())).limit(8).toList());
+        // Atualiza também os totais relacionados à seleção atual.
+        Cliente cliente = tabelaClientes.getSelectionModel().getSelectedItem();
+        if (cliente != null) labelClienteOS.setText("Ordens deste cliente: " + ordens.stream()
+                .filter(o -> o.getCliente().getId().equals(cliente.getId())).count());
+        Funcionario funcionario = tabelaFuncionarios.getSelectionModel().getSelectedItem();
+        if (funcionario != null) {
+            long total = ordens.stream().filter(o -> o.getFuncionario().getId().equals(funcionario.getId())).count();
+            long concluidasFuncionario = ordens.stream().filter(o -> o.getFuncionario().getId().equals(funcionario.getId()))
+                    .filter(o -> o.getStatus() == StatusOS.CONCLUIDA).count();
+            labelFuncionarioOS.setText("OS atribuídas: " + total + " | Concluídas: " + concluidasFuncionario);
+        }
+    }
+    @FXML private void limparFiltrosOS() { buscaOS.clear(); filtroStatusOS.setValue(null); }
     private static String obrigatorio(TextInputControl campo, String nome) {
         String texto = campo.getText() == null ? "" : campo.getText().trim();
         if (texto.isBlank()) throw new IllegalArgumentException("Preencha: " + nome);
@@ -202,7 +327,7 @@ public class PrincipalController {
         String email = texto(campoClienteEmail);
         validarTamanho(nome, "Nome", 100);
         validarTelefone(telefone); validarEmail(email);
-        if (!cpf.isEmpty() && !cpf.matches("\\d{11}")) throw new IllegalArgumentException("CPF deve ter 11 digitos.");
+        if (!cpf.isEmpty() && !cpfValido(cpf)) throw new IllegalArgumentException("Informe um CPF válido (incluindo os dígitos verificadores).");
         if (!cep.isEmpty() && !cep.matches("\\d{8}")) throw new IllegalArgumentException("CEP deve ter 8 digitos.");
         if (!texto(campoClienteUf).isBlank() && !texto(campoClienteUf).matches("(?i)[a-z]{2}"))
             throw new IllegalArgumentException("UF deve conter duas letras, como RS ou SP.");
@@ -230,7 +355,8 @@ public class PrincipalController {
         if (c == null) throw new IllegalArgumentException("Selecione um cliente.");
         if (ordens.stream().anyMatch(o -> o.getCliente().getId().equals(c.getId())))
             throw new IllegalArgumentException("O cliente possui ordens de serviço. Exclua ou realoque as ordens antes.");
-        if (confirmar()) { clientesRepo.excluir(c.getId()); atualizarTudo(); limparCliente(); }
+        if (confirmar()) { clientesRepo.excluir(c.getId()); atualizarTudo(); limparCliente();
+            aviso(Alert.AlertType.INFORMATION, "Cliente excluído", "Registro excluído com sucesso."); }
         return null;
     }); }
     @FXML private void limparCliente() {
@@ -238,6 +364,7 @@ public class PrincipalController {
         for (TextField f : new TextField[]{campoClienteNome, campoClienteTelefone, campoClienteCpf,
                 campoClienteEmail, campoClienteCep, campoClienteLogradouro, campoClienteNumero,
                 campoClienteBairro, campoClienteCidade, campoClienteUf, campoClienteComplemento, campoClienteReferencia}) f.clear();
+        labelClienteOS.setText("Selecione um cliente para consultar suas OS.");
     }
 
     @FXML private void salvarFuncionario() { executar(() -> {
@@ -258,54 +385,81 @@ public class PrincipalController {
         if (f == null) throw new IllegalArgumentException("Selecione um funcionário.");
         if (ordens.stream().anyMatch(o -> o.getFuncionario().getId().equals(f.getId())))
             throw new IllegalArgumentException("O funcionário está vinculado a uma OS. Reatribua a OS antes.");
-        if (confirmar()) { funcionariosRepo.excluir(f.getId()); atualizarTudo(); limparFuncionario(); }
+        if (confirmar()) { funcionariosRepo.excluir(f.getId()); atualizarTudo(); limparFuncionario();
+            aviso(Alert.AlertType.INFORMATION, "Funcionário excluído", "Registro excluído com sucesso."); }
         return null;
     }); }
     @FXML private void limparFuncionario() {
         tabelaFuncionarios.getSelectionModel().clearSelection();
         campoFuncionarioNome.clear(); campoFuncionarioCargo.clear();
         campoFuncionarioTelefone.clear(); campoFuncionarioEmail.clear();
+        labelFuncionarioOS.setText("Selecione um funcionário para consultar suas OS.");
     }
 
     @FXML private void salvarOS() { executar(() -> {
         String problema = obrigatorio(campoProblema, "descrição do problema");
-        Cliente c = comboCliente.getValue(); Funcionario f = comboFuncionario.getValue();
-        if (c == null || f == null) throw new IllegalArgumentException("Cadastre e selecione um cliente e um funcionário.");
-        OrdemServico os = tabelaOS.getSelectionModel().getSelectedItem();
-        if (os == null) os = new OrdemServico(c, f, problema);
-        else { os.setCliente(c); os.setFuncionario(f); os.setProblema(problema); }
-        String referencia = texto(campoNumeroReferencia);
+        Cliente cliente = comboCliente.getValue();
+        Funcionario funcionario = comboFuncionario.getValue();
+        // Impede gravar nomes digitados livremente sem selecionar cadastro valido.
+        if (cliente == null || !clientes.contains(cliente)
+                || !cliente.getNome().equals(comboCliente.getEditor().getText())
+                || funcionario == null || !funcionarios.contains(funcionario)
+                || !funcionario.getNome().equals(comboFuncionario.getEditor().getText()))
+            throw new IllegalArgumentException("Selecione cliente e funcionário na lista de resultados da pesquisa.");
         String local = texto(campoLocalAtendimento);
         String descricao = texto(campoDescricaoServico);
-        validarTamanho(referencia, "Numero de referencia", 20);
-        validarTamanho(local, "Local de atendimento", 250);
         validarTamanho(problema, "Problema", 1000);
-        validarTamanho(descricao, "Descricao do servico", 2000);
-        os.setNumeroReferencia(referencia); os.setLocalAtendimento(local);
-        os.setDescricaoServico(descricao); os.setDataAgendada(campoDataAgendada.getValue());
+        validarTamanho(local, "Local de atendimento", 250);
+        validarTamanho(descricao, "Serviço executado", 2000);
         StatusOS novoStatus = comboStatus.getValue() == null ? StatusOS.ABERTA : comboStatus.getValue();
-        // Regras de ciclo de vida: nao se pode concluir sem registrar o inicio.
-        LocalDateTime agora = LocalDateTime.now();
-        if (novoStatus != StatusOS.ABERTA && os.getInicioTrabalho() == null) os.setInicioTrabalho(agora);
-        if (novoStatus == StatusOS.CONCLUIDA && os.getFimTrabalho() == null) os.setFimTrabalho(agora);
-        if (novoStatus == StatusOS.EM_OPERACAO) os.setFimTrabalho(null);
-        if (novoStatus == StatusOS.ABERTA) { os.setInicioTrabalho(null); os.setFimTrabalho(null); }
-        os.setStatus(novoStatus);
-        osService.salvar(os); atualizarTudo(); limparOS();
-        aviso(Alert.AlertType.INFORMATION, "Ordem salva", "Ordem de serviço gravada com sucesso."); return null;
+        OrdemServico selecionada = tabelaOS.getSelectionModel().getSelectedItem();
+        // Cria uma cópia para edição: falha de validação não altera o objeto exibido.
+        OrdemServico os = selecionada == null
+                ? new OrdemServico(cliente, funcionario, problema) : copiarOS(selecionada);
+        os.setCliente(cliente);
+        os.setFuncionario(funcionario);
+        os.setProblema(problema);
+        os.setLocalAtendimento(local);
+        os.setDescricaoServico(descricao);
+        os.setDataAgendada(campoDataAgendada.getValue());
+        // Todas as regras de ciclo de vida ficam na camada de serviço.
+        osService.prepararStatus(os, novoStatus, LocalDateTime.now());
+        osService.salvar(os);
+        atualizarTudo(); limparOS();
+        aviso(Alert.AlertType.INFORMATION, "Ordem salva", "Ordem de serviço gravada com sucesso.");
+        return null;
     }); }
+    /** Cópia de edição evita mudanças na tabela antes do commit. */
+    private static OrdemServico copiarOS(OrdemServico original) {
+        OrdemServico copia = new OrdemServico(original.getCliente(), original.getFuncionario(), original.getProblema());
+        copia.setId(original.getId());
+        copia.setDataAbertura(original.getDataAbertura());
+        copia.setStatus(original.getStatus());
+        copia.setInicioTrabalho(original.getInicioTrabalho());
+        copia.setFimTrabalho(original.getFimTrabalho());
+        copia.setDataAgendada(original.getDataAgendada());
+        copia.setLocalAtendimento(original.getLocalAtendimento());
+        copia.setDescricaoServico(original.getDescricaoServico());
+        return copia;
+    }
     @FXML private void excluirOS() { executar(() -> {
         OrdemServico os = tabelaOS.getSelectionModel().getSelectedItem();
         if (os == null) throw new IllegalArgumentException("Selecione uma ordem de serviço.");
-        if (confirmar()) { osRepo.excluir(os.getId()); atualizarTudo(); limparOS(); }
+        if (confirmar()) { osRepo.excluir(os.getId()); atualizarTudo(); limparOS();
+            aviso(Alert.AlertType.INFORMATION, "OS excluída", "Ordem de serviço excluída com sucesso."); }
         return null;
     }); }
     @FXML private void limparOS() {
-        tabelaOS.getSelectionModel().clearSelection(); comboCliente.setValue(null); comboFuncionario.setValue(null);
+        tabelaOS.getSelectionModel().clearSelection();
+        clientesParaOS.setPredicate(c -> true);
+        funcionariosParaOS.setPredicate(f -> true);
+        comboCliente.setValue(null); comboFuncionario.setValue(null);
+        comboCliente.getEditor().clear(); comboFuncionario.getEditor().clear();
         comboStatus.setValue(StatusOS.ABERTA); campoProblema.clear();
-        campoNumeroReferencia.clear(); campoLocalAtendimento.clear(); campoDescricaoServico.clear();
+        campoLocalAtendimento.clear(); campoDescricaoServico.clear();
         campoDataAgendada.setValue(null);
         labelAbertura.setText("Abertura: na criacao");
-        labelInicio.setText("Inicio: nao iniciado"); labelFim.setText("Conclusao: nao concluido");
+        labelInicio.setText("Início: não iniciado"); labelFim.setText("Conclusão: não concluída");
+        labelDuracao.setText("Duração: não iniciada");
     }
 }

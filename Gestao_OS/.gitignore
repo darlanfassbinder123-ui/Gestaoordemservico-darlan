@@ -1,0 +1,9 @@
+target/
+dist/
+*.sqlite
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+.idea/
+.vscode/
+*.class

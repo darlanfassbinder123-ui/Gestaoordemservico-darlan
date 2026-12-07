@@ -1,19 +1,38 @@
 classDiagram
-  class Cliente {
-    Long id
-    String nome
-    String telefone
-  }
-  class Funcionario {
-    Long id
-    String nome
-    String cargo
-  }
-  class OrdemServico {
-    Long id
-    LocalDate dataAbertura
-    String problema
-    StatusOS status
-  }
-  Cliente "1" --> "0..*" OrdemServico : solicita
-  Funcionario "1" --> "0..*" OrdemServico : responsavel
+    class Cliente {
+        Long id
+        String nome
+        String cpf
+        String telefone
+        String email
+        String cep
+        String cidade
+        String uf
+    }
+    class Funcionario {
+        Long id
+        String nome
+        String cargo
+        String telefone
+        String email
+    }
+    class OrdemServico {
+        Long id
+        LocalDate dataAbertura
+        LocalDate dataAgendada
+        LocalDateTime inicioTrabalho
+        LocalDateTime fimTrabalho
+        String problema
+        String descricaoServico
+        String localAtendimento
+        StatusOS status
+    }
+    class StatusOS {
+        <<enumeration>>
+        ABERTA
+        EM_OPERACAO
+        CONCLUIDA
+    }
+    Cliente "1" --> "0..*" OrdemServico : solicitante
+    Funcionario "1" --> "0..*" OrdemServico : responsavel
+    OrdemServico --> StatusOS : status

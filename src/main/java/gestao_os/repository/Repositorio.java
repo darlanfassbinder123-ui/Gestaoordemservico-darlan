@@ -6,6 +6,7 @@ import jakarta.persistence.EntityTransaction;
 import java.util.List;
 import java.util.function.Consumer;
 
+/** Repositório genérico; a tela nunca precisa abrir transações ou escrever JPQL. */
 public class Repositorio<T> {
     private final Class<T> tipo;
     public Repositorio(Class<T> tipo) { this.tipo = tipo; }
@@ -26,6 +27,7 @@ public class Repositorio<T> {
         });
     }
 
+    /** commit ou rollback: nenhuma operação de escrita fica pela metade. */
     public static void emTransacao(Consumer<EntityManager> acao) {
         EntityManager em = JpaUtil.novoEntityManager();
         try {
@@ -36,7 +38,7 @@ public class Repositorio<T> {
                 transacao.commit();
             } catch (RuntimeException erro) {
                 if (transacao.isActive()) transacao.rollback();
-                throw erro; 
+                throw erro; // Quem chamou exibe a mensagem adequada.
             }
         } finally { em.close(); }
     }
