@@ -7,3 +7,14 @@ dist/
 .idea/
 .vscode/
 *.class
+# Banco de dados local
+*.sqlite
+*.sqlite3
+*.db
+
+# Arquivos temporários do Maven
+target/
+dist/
+
+# Configurações locais
+nbproject/private/
