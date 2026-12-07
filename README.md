@@ -41,6 +41,6 @@ Estrutura do projeto
             ├── principal.fxml          # Interface com abas
             └── estilo.css              # Estilos
 
-
 Testes manuais executados para verificar funcionamento de cadastros, edições, banco de dados.
 
+Testes manuais executados para verificar funcionamento de cadastros, edições, banco de dados.
