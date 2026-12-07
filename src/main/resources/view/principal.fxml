@@ -96,7 +96,11 @@
       <Tab text="Ordens de serviço"><BorderPane>
         <top><VBox spacing="6" styleClass="painel">
           <Label text="Abertura e acompanhamento de ordens de serviço" styleClass="secao"/>
-          <ScrollPane fitToWidth="true" hbarPolicy="NEVER" prefViewportHeight="315" styleClass="form-scroll">
+          <!-- O formulario inicia recolhido. Assim a tabela nao fica espremida na janela.
+               Quando necessario, clique no titulo para abrir o formulario completo. -->
+          <TitledPane fx:id="painelFormularioOS" text="Cadastrar / editar ordem de serviço (clique para expandir)" expanded="false" animated="false">
+            <content><VBox spacing="8">
+          <ScrollPane fitToWidth="true" hbarPolicy="NEVER" prefViewportHeight="290" styleClass="form-scroll">
             <content><VBox spacing="9" styleClass="form-conteudo">
               <Label text="Identificação e vínculos" styleClass="grupo"/>
               <HBox spacing="8">
@@ -123,21 +127,58 @@
           </ScrollPane>
           <HBox spacing="8"><Button text="Salvar OS" onAction="#salvarOS" styleClass="destaque"/>
             <Button text="Nova / Limpar" onAction="#limparOS"/><Button fx:id="botaoExcluirOS" text="Excluir OS" onAction="#excluirOS"/></HBox>
+            </VBox></content>
+          </TitledPane>
+          <Label text="Consulte as ordens abaixo. Duplo clique em uma linha para abrir a edicao." styleClass="ajuda"/>
           <Separator/>
           <HBox spacing="8">
             <TextField fx:id="buscaOS" promptText="Pesquisar por OS, cliente, funcionário ou problema..." HBox.hgrow="ALWAYS"/>
-            <ComboBox fx:id="filtroStatusOS" promptText="Todos os status" prefWidth="185"/>
+            <ComboBox fx:id="filtroStatusOS" promptText="Todos os status" prefWidth="160"/>
             <Button text="Limpar filtros" onAction="#limparFiltrosOS"/>
           </HBox>
+          <HBox spacing="8">
+            <ComboBox fx:id="filtroFuncionarioOS" promptText="Todos os responsáveis" prefWidth="210"/>
+            <Label text="Abertura de:" styleClass="ajuda"/>
+            <DatePicker fx:id="filtroInicioOS" promptText="Início" prefWidth="150"/>
+            <Label text="até:" styleClass="ajuda"/>
+            <DatePicker fx:id="filtroFimOS" promptText="Fim" prefWidth="150"/>
+            <Button text="Exportar CSV" onAction="#exportarCSV"/>
+            <Button fx:id="botaoDetalhesOS" text="Detalhes / Imprimir" onAction="#visualizarOS"/>
+          </HBox>
         </VBox></top>
-        <center><TableView fx:id="tabelaOS"><columns>
-          <TableColumn fx:id="colunaOSId" text="OS" prefWidth="60"/>
-          <TableColumn fx:id="colunaOSCliente" text="Cliente" prefWidth="185"/>
-          <TableColumn fx:id="colunaOSFuncionario" text="Responsável" prefWidth="170"/>
-          <TableColumn fx:id="colunaOSAgendamento" text="Agendado" prefWidth="110"/>
-          <TableColumn fx:id="colunaOSStatus" text="Status" prefWidth="120"/>
-          <TableColumn fx:id="colunaOSDuracao" text="Duração" prefWidth="150"/>
-        </columns></TableView></center>
+        <!-- O BorderPane aloca todo o restante da janela para a tabela. -->
+       
+<!-- A tabela ocupa o espaço central disponível na tela. -->
+<center>
+    <TableView fx:id="tabelaOS">
+        <columns>
+            <TableColumn fx:id="colunaOSId"
+                         text="OS"
+                         prefWidth="60"/>
+
+            <TableColumn fx:id="colunaOSCliente"
+                         text="Cliente"
+                         prefWidth="185"/>
+
+            <TableColumn fx:id="colunaOSFuncionario"
+                         text="Responsável"
+                         prefWidth="170"/>
+
+            <TableColumn fx:id="colunaOSAgendamento"
+                         text="Agendado"
+                         prefWidth="110"/>
+
+            <TableColumn fx:id="colunaOSStatus"
+                         text="Status"
+                         prefWidth="120"/>
+
+            <TableColumn fx:id="colunaOSDuracao"
+                         text="Duração"
+                         prefWidth="150"/>
+        </columns>
+    </TableView>
+</center>
+
         <bottom><Label fx:id="totalOS" styleClass="rodape"/></bottom>
       </BorderPane></Tab>
     </tabs>
