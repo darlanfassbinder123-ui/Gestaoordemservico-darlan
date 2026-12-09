@@ -1,6 +1,6 @@
                 Gestão OS - Gestão de Ordens de Serviço
 
-Obs: Não se por estar habilitada tradução automática no navegados, mas o texto é exibido diferente na visualização do README.md, em comparação quando abro para edição.
+Obs: Não sei se é por estar habilitada tradução automática no navegador, mas o texto é exibido diferente na visualização do README.md, em comparação quando abro para edição.
 
 Muitos autônomos ou empresas de prestação de serviços de pequeno porte não tem nenhum controle sobre trabalhos executas ou agendados. O programa Gestão OS vem para resolver esse problema com um programa simples e de fácil utilização. O objetivo do projeto será implementar cadastro de funcionários para um empresa, bem como seus clientes. Serão geradas ordens de serviço com intuito de controlar das demandas.
 
