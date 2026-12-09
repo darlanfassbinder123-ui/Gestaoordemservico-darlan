@@ -79,6 +79,8 @@ O arquivo ordens_servico.sqlite é criado no diretório de trabalho da execuçã
 Estrutura geral do projeto
 
 //Obs: A estrutura do projeto aparece formatada se abrir o arquivo para edição.//
+
+
 Gestao_OS/
 ├── pom.xml                              # Dependências e configurações Maven
 ├── nbactions.xml                        # Execução por F6 no NetBeans
