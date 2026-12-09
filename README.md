@@ -121,7 +121,7 @@ Gestao_OS/
             ├── principal.fxml          # Interface com abas
             └── estilo.css              # Estilos
 
-Link para vídeo de apresentação: 
+Link para vídeo de apresentação: https://youtu.be/pd6yKqboh7g  
 
 
 
